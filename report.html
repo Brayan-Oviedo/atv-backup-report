@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATV — Backup Report</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0c0c0e;color:#c9c9d4;font-family:-apple-system,'SF Mono','Fira Code',monospace;font-size:12px;line-height:1.6}
+  .page{max-width:1000px;margin:0 auto;padding:40px 28px}
+  h1{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.02em}
+  .sub{color:#3d3d4e;font-size:11px;margin-top:4px}
+  .badge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:.08em}
+  .dot{width:6px;height:6px;border-radius:50%;background:#22c55e}
+  hr{border:none;border-top:1px solid #1a1a22;margin:24px 0}
+
+  .stats{display:flex;border:1px solid #1a1a22;border-radius:8px;overflow:hidden;margin-bottom:24px}
+  .stat{flex:1;padding:16px 18px;border-right:1px solid #1a1a22}
+  .stat:last-child{border-right:none}
+  .stat-n{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .stat-l{font-size:10px;color:#3d3d4e;margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+
+  .c-g{color:#22c55e}.c-y{color:#f59e0b}.c-d{color:#4b4b60}.c-w{color:#fff}.c-p{color:#a78bfa}
+
+  .tabs{display:flex;border-bottom:1px solid #1a1a22;margin-bottom:24px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:8px 14px;font-size:11px;font-weight:600;color:#3d3d4e;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s;user-select:none;white-space:nowrap;flex-shrink:0}
+  .tab:hover{color:#6b6b82}
+  .tab.active{color:#fff;border-bottom-color:#a78bfa}
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .tbl{width:100%;border-collapse:collapse;margin-bottom:24px}
+  .tbl th{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2e2e3e;padding:6px 10px;border-bottom:1px solid #1a1a22;text-align:left}
+  .tbl td{padding:7px 10px;border-bottom:1px solid #111117;font-size:11px;color:#6b6b82}
+  .tbl td:first-child{color:#9494a8}
+  .tbl tr:hover td{background:#0f0f14}
+  .tbl tfoot td{border-top:1px solid #1a1a22;border-bottom:none;color:#2e2e3e;font-size:10px;padding-top:10px}
+  .tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+  .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700}
+  .tg{background:rgba(34,197,94,.1);color:#22c55e}
+  .ty{background:rgba(245,158,11,.1);color:#f59e0b}
+  .td{background:rgba(75,75,96,.15);color:#4b4b60}
+
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+  .block{border:1px solid #1a1a22;border-radius:8px;padding:18px}
+  .sec-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#3d3d4e;margin-bottom:10px}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid #111117}
+  .kv:last-child{border-bottom:none}
+  .kk{color:#3d3d4e;font-size:11px}
+  .vv{font-size:11px;font-weight:700}
+
+  .warn{border:1px solid #1a1a22;border-radius:8px;padding:16px 18px;margin-bottom:24px;border-left:3px solid #f59e0b}
+  .warn-t{font-size:11px;font-weight:700;color:#f59e0b;margin-bottom:6px}
+  .warn p{font-size:11px;color:#6b6b82;line-height:1.7}
+
+  /* Modules accordion */
+  .acc-sec{margin-bottom:2px}
+  .acc-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0f0f14;border:1px solid #1a1a22;border-radius:6px;cursor:pointer;user-select:none;transition:background .1s}
+  .acc-hd:hover{background:#131318}
+  .acc-hd.open{border-radius:6px 6px 0 0;border-bottom-color:#0f0f14}
+  .acc-arrow{font-size:9px;color:#3d3d4e;transition:transform .15s;flex-shrink:0}
+  .acc-hd.open .acc-arrow{transform:rotate(90deg)}
+  .acc-name{flex:1;font-size:11px;font-weight:600;color:#9494a8}
+  .acc-badges{display:flex;gap:6px;flex-shrink:0}
+  .acc-body{display:none;border:1px solid #1a1a22;border-top:none;border-radius:0 0 6px 6px;margin-bottom:6px}
+  .acc-body.open{display:block}
+  .mod-row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #111117;font-size:11px}
+  .mod-row:last-child{border-bottom:none}
+  .mod-row:hover{background:#0f0f14}
+  .mod-name{flex:1;color:#6b6b82}
+  .mod-num{width:36px;text-align:right;font-size:10px;font-variant-numeric:tabular-nums}
+
+  /* Checklist */
+  .ck-progress{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .ck-bar-wrap{flex:1;height:4px;background:#1a1a22;border-radius:2px;overflow:hidden}
+  .ck-bar{height:100%;background:#22c55e;border-radius:2px;transition:width .3s}
+  .ck-score{font-size:11px;font-weight:700;color:#22c55e;min-width:40px;text-align:right}
+  .ck-list{list-style:none}
+  .ck-section{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2e2e3e;padding:14px 0 6px}
+  .ck-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #111117;cursor:pointer}
+  .ck-item:last-child{border-bottom:none}
+  .ck-item:hover{background:transparent}
+  .ck-box{width:16px;height:16px;border:1px solid #2e2e3e;border-radius:3px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+  .ck-box.checked{background:#22c55e;border-color:#22c55e}
+  .ck-box.checked::after{content:'✓';color:#000;font-size:10px;font-weight:900}
+  .ck-num{font-size:10px;font-weight:700;color:#3d3d4e;width:20px;flex-shrink:0;text-align:right;padding-top:2px}
+  .ck-text{flex:1}
+  .ck-title{font-size:11px;color:#c9c9d4;font-weight:600;margin-bottom:2px}
+  .ck-path{font-size:10px;color:#3d3d4e;margin-bottom:2px}
+  .ck-note{font-size:10px;color:#4b4b60}
+
+  /* Inventario */
+  .inv-filter{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .inv-btn{padding:4px 12px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid #1a1a22;background:transparent;color:#3d3d4e;transition:all .15s}
+  .inv-btn:hover{color:#6b6b82;border-color:#2e2e3e}
+  .inv-btn.active{background:#a78bfa20;color:#a78bfa;border-color:#a78bfa}
+  .inv-sec{margin-bottom:6px}
+  .inv-hd{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#0f0f14;border:1px solid #1a1a22;border-radius:6px;cursor:pointer}
+  .inv-hd:hover{background:#131318}
+  .inv-hd.open{border-radius:6px 6px 0 0}
+  .inv-sec-name{flex:1;font-size:11px;font-weight:700;color:#c9c9d4}
+  .inv-body{display:none;border:1px solid #1a1a22;border-top:none;border-radius:0 0 6px 6px;margin-bottom:6px}
+  .inv-body.open{display:block}
+  .inv-row{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #111117;font-size:11px}
+  .inv-row:last-child{border-bottom:none}
+  .inv-row:hover{background:#0f0f14}
+  .inv-mod{flex:1;color:#6b6b82}
+  .inv-stat{width:80px;font-size:10px;text-align:right}
+
+  .sec-rows{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+  .sr{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:6px;background:#0f0f14;border:1px solid #111117}
+  .sr:hover{background:#131318}
+  .sr-name{width:200px;flex-shrink:0;font-size:11px;color:#9494a8;font-weight:600}
+  .sr-bar-w{flex:1;height:3px;background:#1a1a22;border-radius:2px;overflow:hidden}
+  .sr-bar{height:100%;background:#22c55e;border-radius:2px}
+  .sr-count{width:56px;text-align:right;font-size:11px;font-weight:700;flex-shrink:0}
+  .sr-of{color:#2e2e3e;font-weight:400;font-size:10px}
+  .sr-pills{width:220px;flex-shrink:0;display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+
+  .foot{margin-top:40px;padding-top:16px;border-top:1px solid #1a1a22;display:flex;justify-content:space-between;font-size:10px;color:#2e2e3e}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>ATV Mentoria — Backup Report</h1>
+  <div class="sub">Jul 14, 2026 · rclone scan final · gdrive:DTS - GROWTH OPERATOR/MENTORIA ATV</div>
+  <div class="badge"><span class="dot"></span>SYNC COMPLETE — 474 / 474</div>
+
+  <hr>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-n c-w">690</div><div class="stat-l">MP4s en Drive</div></div>
+    <div class="stat"><div class="stat-n c-g">509</div><div class="stat-l">MD = lecciones Skool ✓</div></div>
+    <div class="stat"><div class="stat-n c-g">474</div><div class="stat-l">Pareados (MP4 + MD)</div></div>
+    <div class="stat"><div class="stat-n c-d">35</div><div class="stat-l">Solo texto (sin video)</div></div>
+    <div class="stat"><div class="stat-n c-y">15</div><div class="stat-l">Cursos en Skool</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('overview')">Overview</div>
+    <div class="tab" onclick="switchTab('modules')">Módulos</div>
+    <div class="tab" onclick="switchTab('ops')">Fix Log</div>
+    <div class="tab" onclick="switchTab('checklist')">Checklist ☐</div>
+    <div class="tab" onclick="switchTab('inventario')">Inventario</div>
+  </div>
+
+  <!-- ════ OVERVIEW ════ -->
+  <div class="panel active" id="panel-overview">
+
+    <div class="cols2">
+      <div>
+        <div class="sec-label">Drive inventory</div>
+        <div class="block">
+          <div class="kv"><span class="kk">Total MP4s</span><span class="vv c-g">690</span></div>
+          <div class="kv"><span class="kk">Pareados (MP4 + MD)</span><span class="vv c-g">474 = 100% ✓</span></div>
+          <div class="kv"><span class="kk">MD files</span><span class="vv c-g">509 = 509 Skool ✓</span></div>
+          <div class="kv"><span class="kk">Solo texto (sin video)</span><span class="vv c-d">35 esperados</span></div>
+          <div class="kv"><span class="kk">Total carpetas</span><span class="vv c-d">869</span></div>
+          <div class="kv"><span class="kk">Dupes eliminados</span><span class="vv c-g">41</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="sec-label">Cobertura por fuente</div>
+        <div class="block">
+          <div class="kv"><span class="kk">Total lecciones (Skool)</span><span class="vv c-d">509</span></div>
+          <div class="kv"><span class="kk">Con video URL</span><span class="vv c-g">474 — todas ✓</span></div>
+          <div class="kv"><span class="kk">Vimeo</span><span class="vv c-g">182 ✓</span></div>
+          <div class="kv"><span class="kk">YouTube</span><span class="vv c-g">258 ✓</span></div>
+          <div class="kv"><span class="kk">Loom</span><span class="vv c-g">31 / 31 ✓</span></div>
+          <div class="kv"><span class="kk">Solo texto (Skool)</span><span class="vv c-d">35</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-label">Cobertura por sección</div>
+    <div class="sec-rows">
+      <div class="sr"><div class="sr-name">LIVE SESSIONS: MENTORÍA</div><div class="sr-bar-w"><div class="sr-bar" style="width:94.8%"></div></div><div class="sr-count"><span class="c-g">183</span><span class="sr-of">/ 193</span></div><div class="sr-pills"><span class="tag td">10 sin video</span> <span class="tag ty">+59 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">Mapa $100.000</div>          <div class="sr-bar-w"><div class="sr-bar" style="width:97.9%"></div></div><div class="sr-count"><span class="c-g">47</span><span class="sr-of">/ 48</span></div><div class="sr-pills"><span class="tag td">1 sin video</span></div></div>
+      <div class="sr"><div class="sr-name">ADVANTAGE</div>              <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">44</span><span class="sr-of">/ 44</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+26 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">GUÍA 50K</div>               <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">44</span><span class="sr-of">/ 44</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+14 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">MARKETING 100K</div>         <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">29</span><span class="sr-of">/ 29</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+17 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">SALES</div>                  <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">26</span><span class="sr-of">/ 26</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+24 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">CREATOR ACQUISITION</div>    <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">24</span><span class="sr-of">/ 24</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+20 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">SISTEMAS 50K</div>           <div class="sr-bar-w"><div class="sr-bar" style="width:95.8%"></div></div><div class="sr-count"><span class="c-g">23</span><span class="sr-of">/ 24</span></div><div class="sr-pills"><span class="tag td">1 sin video</span> <span class="tag ty">+5 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">SYSTEMS</div>                <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">17</span><span class="sr-of">/ 17</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+17 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">MARKETING</div>              <div class="sr-bar-w"><div class="sr-bar" style="width:46.7%"></div></div><div class="sr-count"><span class="c-g">7</span><span class="sr-of">/ 15</span></div><div class="sr-pills"><span class="tag td">8 sin video</span> <span class="tag ty">+6 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">START HERE</div>             <div class="sr-bar-w"><div class="sr-bar" style="width:33.3%"></div></div><div class="sr-count"><span class="c-g">4</span><span class="sr-of">/ 12</span></div><div class="sr-pills"><span class="tag td">8 sin video</span></div></div>
+      <div class="sr"><div class="sr-name">Primero lo Primero</div>     <div class="sr-bar-w"><div class="sr-bar" style="width:50%"></div></div><div class="sr-count"><span class="c-g">5</span><span class="sr-of">/ 10</span></div><div class="sr-pills"><span class="tag td">5 sin video</span> <span class="tag ty">+2 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">BUSINESS FOUNDATIONS</div>   <div class="sr-bar-w"><div class="sr-bar" style="width:75%"></div></div><div class="sr-count"><span class="c-g">6</span><span class="sr-of">/ 8</span></div><div class="sr-pills"><span class="tag td">2 sin video</span> <span class="tag ty">+3 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">PRODUCT</div>                <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">8</span><span class="sr-of">/ 8</span></div><div class="sr-pills"><span class="tag tg">completo</span> <span class="tag ty">+7 bonus</span></div></div>
+      <div class="sr"><div class="sr-name">ADS</div>                    <div class="sr-bar-w"><div class="sr-bar" style="width:100%"></div></div><div class="sr-count"><span class="c-g">7</span><span class="sr-of">/ 7</span></div><div class="sr-pills"><span class="tag tg">completo</span></div></div>
+      <div class="sr"><div class="sr-name" style="color:#3d3d4e">CASE OF STUDY</div><div class="sr-bar-w"><div class="sr-bar" style="width:0%;background:#4b4b60"></div></div><div class="sr-count c-d">—</div><div class="sr-pills"><span class="tag ty">10 bonus</span></div></div>
+    </div>
+    <div style="font-size:10px;color:#2e2e3e;margin-bottom:24px">"sin video" = lecciones Skool confirmadas sin URL de video (withoutVideo:35) · "bonus" = grabaciones extra no listadas en Skool</div>
+
+    <div class="warn">
+      <div class="warn-t">5 pares NFC/NFD de carpetas — cosmético, no crítico</div>
+      <p>LIVE SESSIONS/Juan · GUÍA 50K/Empezá por acá · ADVANTAGE/Métricas · SISTEMAS 50K/Introducción · CREATOR ACQUISITION/Introducción — Drive muestra dos carpetas con mismo nombre (codificación NFD vs NFC). Todo el contenido está deduplicado adentro. Sin pérdida.</p>
+    </div>
+
+  </div>
+
+  <!-- ════ MÓDULOS ════ -->
+  <div class="panel" id="panel-modules">
+
+    <div id="acc-container"></div>
+
+  </div>
+
+  <!-- ════ FIX LOG ════ -->
+  <div class="panel" id="panel-ops">
+    <table class="tbl">
+      <thead><tr><th>Operación</th><th>Count</th><th>Detalle</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Renombres title-mismatch</td><td class="num c-g">71</td><td style="color:#3d3d4e">Título Vimeo/YT → carpeta lección Skool via rclone moveto (server-side)</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>Downloads Loom HLS</td><td class="num c-g">31</td><td style="color:#3d3d4e">2 batches · yt-dlp public workspace · rclone copyto a Drive</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>YouTube Live Session</td><td class="num c-g">1</td><td style="color:#3d3d4e">Visión y Contenido Juan 06/08/2025 · youtu.be/wbNVdcQeWuI · ~416MB</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>Dedup NFC/NFD unicode</td><td class="num c-g">52</td><td style="color:#3d3d4e">57 pares encontrados · 52 leaf-level resueltos (purge + migrar MD) · 5 parent saltados</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>Reubicaciones individuales</td><td class="num c-g">5</td><td style="color:#3d3d4e">GoHighLevel LP · Calendly→Airtable · Poppy Stories MKT100K · Organizar tu día · Thiago YT</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>Archivos duplicados eliminados</td><td class="num c-g">41</td><td style="color:#3d3d4e">Verificado: drive_size == local_size en cada archivo antes de borrar</td><td><span class="tag tg">Done ✓</span></td></tr>
+        <tr><td>Lecciones solo texto</td><td class="num c-d">35</td><td style="color:#3d3d4e">Skool withoutVideo: 35 — nunca tuvieron video</td><td><span class="tag td">Esperado</span></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="4">474/474 lecciones con video pareadas · Cero contenido faltante · 690 MP4 en Drive</td></tr></tfoot>
+    </table>
+  </div>
+
+  <!-- ════ CHECKLIST ════ -->
+  <div class="panel" id="panel-checklist">
+    <div class="ck-progress">
+      <div class="ck-bar-wrap"><div class="ck-bar" id="ck-bar" style="width:0%"></div></div>
+      <div class="ck-score" id="ck-score">0 / 10</div>
+    </div>
+    <ul class="ck-list" id="ck-list">
+      <li class="ck-section">Estructura base</li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">1</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Root MENTORIA ATV — 15+ subcarpetas visibles</div><div class="ck-path">DTS - GROWTH OPERATOR / MENTORIA ATV /</div><div class="ck-note">ADVANTAGE, GUÍA 50K, LIVE SESSIONS_ MENTORÍA, MARKETING, MARKETING 100K, SALES, SISTEMAS 50K…</div></div>
+      </li>
+      <li class="ck-section">Videos críticos — fixes aplicados esta sesión</li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">2</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Visión y Contenido Juan 06/08/2025 — MP4 ~416MB presente</div><div class="ck-path">LIVE SESSIONS_ MENTORÍA / Thiago - Contenidos / Visión y Contenido Juan 06_08_2025 /</div><div class="ck-note">YouTube download · fix 5</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">3</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Tu situación actual — MP4 ~397MB presente</div><div class="ck-path">MARKETING 100K / Diagnostico Marketing / Tu situación actual /</div><div class="ck-note">Loom batch 2 #14 · fix manual</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">4</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Poppy Stories Template — MP4 ~544MB presente</div><div class="ck-path">MARKETING 100K / Marketing Secrets / Poppy_ Stories Template /</div><div class="ck-note">Server-side copy desde MARKETING · fix 3</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">5</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Como organizar tu día — MP4 + MD en misma carpeta</div><div class="ck-path">BUSINESS FOUNDATIONS / Como organizar tu día para hacer +$100k_mes /</div><div class="ck-note">MP4 movido desde carpeta mal nombrada · fix 4</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">6</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">¿Cómo hacer landing page con GoHighLevel? — MP4 presente</div><div class="ck-path">SISTEMAS 50K / GoHighLevel / ¿Cómo hacer una landing page con GoHighLevel_ /</div><div class="ck-note">fix 1</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">7</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Automatización Calendly → Airtable — MP4 + MD</div><div class="ck-path">SISTEMAS 50K / Automatización Llamadas (Calendly -_ Airtable) /</div><div class="ck-note">fix 2</div></div>
+      </li>
+      <li class="ck-section">Verificación aleatoria</li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">8</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">5 carpetas al azar — cada una tiene MP4 + MD</div><div class="ck-path">Cualquier sección → abrir 5 lecciones random</div><div class="ck-note">Confirmar ambos archivos en misma carpeta</div></div>
+      </li>
+      <li class="ck-section">Casos esperados — confirmar que están bien así</li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">9</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">SOPs MENTALIDAD — solo MD sin MP4 (correcto)</div><div class="ck-path">START HERE / SOPs MENTALIDAD / (8 subcarpetas)</div><div class="ck-note">Son text-only · parte de withoutVideo: 35 · no falta nada</div></div>
+      </li>
+      <li class="ck-item" onclick="toggle(this)">
+        <span class="ck-num">10</span><div class="ck-box"></div>
+        <div class="ck-text"><div class="ck-title">Cuándo mejorar el producto — solo MD (correcto)</div><div class="ck-path">PRODUCT / Cuándo mejorar el producto /</div><div class="ck-note">Text-only lesson · MD recreado manualmente · sin video</div></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ════ INVENTARIO ════ -->
+  <div class="panel" id="panel-inventario">
+    <div class="inv-filter">
+      <button class="inv-btn active" onclick="invFilter('all',this)">Todas</button>
+      <button class="inv-btn" onclick="invFilter('ok',this)">✓ Pareadas</button>
+      <button class="inv-btn" onclick="invFilter('text',this)">Solo texto</button>
+      <button class="inv-btn" onclick="invFilter('extra',this)">MP4 extra</button>
+    </div>
+    <div id="inv-container"></div>
+  </div>
+
+  <div class="foot">
+    <span>ATV Backup Report · Jul 14, 2026</span>
+    <span>690 MP4 · 509 MD · 474 pareados · 100% completo</span>
+  </div>
+
+</div>
+
+<script>
+// ── Tab switch ──────────────────────────────────────────────────────────────
+function switchTab(name) {
+  const names = ['overview','modules','ops','checklist','inventario'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+// ── Checklist ───────────────────────────────────────────────────────────────
+function toggle(item) {
+  item.querySelector('.ck-box').classList.toggle('checked');
+  updateProgress();
+}
+function updateProgress() {
+  const total = document.querySelectorAll('.ck-item').length;
+  const done  = document.querySelectorAll('.ck-box.checked').length;
+  document.getElementById('ck-bar').style.width = (done/total*100)+'%';
+  document.getElementById('ck-score').textContent = done+' / '+total;
+  document.querySelectorAll('.tab')[3].textContent = done===total ? 'Checklist ✓' : 'Checklist ☐';
+}
+
+// ── Module data ─────────────────────────────────────────────────────────────
+const MODULES = [
+  {sec:'ADS',                   mod:'Implementación',                         paired:3, text:0, extra:0},
+  {sec:'ADS',                   mod:'Preparación',                            paired:4, text:0, extra:0},
+  {sec:'ADVANTAGE',             mod:'Bases de negocio',                       paired:14,text:0, extra:6},
+  {sec:'ADVANTAGE',             mod:'Conversión de leads',                    paired:7, text:0, extra:7},
+  {sec:'ADVANTAGE',             mod:'Crecimiento',                            paired:3, text:0, extra:2},
+  {sec:'ADVANTAGE',             mod:'Evergreen',                              paired:2, text:0, extra:0},
+  {sec:'ADVANTAGE',             mod:'Generación de leads',                    paired:10,text:0, extra:7},
+  {sec:'ADVANTAGE',             mod:'Mentalidad Correcta',                    paired:2, text:0, extra:1},
+  {sec:'ADVANTAGE',             mod:'Métricas',                               paired:6, text:0, extra:2},
+  {sec:'BUSINESS FOUNDATIONS',  mod:'Equipo',                                 paired:6, text:1, extra:3},
+  {sec:'BUSINESS FOUNDATIONS',  mod:'Liderazgo',                              paired:0, text:1, extra:0},
+  {sec:'CASE OF STUDY',         mod:'CASO AGUS SALAS +$600K',                 paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO ATV +$14K USD en 4 días',           paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO FRAN +$12K USD (YT AUTOMATION)',    paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO FRANCO D\'ANGELIS +$70K USD',       paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO IVAN +$9K USD (COSTURERÍA)',        paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO JOSEPH Y MAURO +$10K (BARBERÍA)',   paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO JOSÉ +$20K USD / 420K seguidores',  paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO LUCHO +$11K USD (ARQUITECTO)',      paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO MARIANO +$30K USD (COACH FITNESS)', paired:0, text:0, extra:1},
+  {sec:'CASE OF STUDY',         mod:'CASO NICO +$20K USD (ESPIRITUALIDAD)',   paired:0, text:0, extra:1},
+  {sec:'CREATOR ACQUISITION',   mod:'Como buscar Nichos y Creadores',         paired:3, text:0, extra:2},
+  {sec:'CREATOR ACQUISITION',   mod:'Como cerrar a un creador',               paired:8, text:0, extra:8},
+  {sec:'CREATOR ACQUISITION',   mod:'Como prospectar creadores',              paired:11,text:0, extra:8},
+  {sec:'CREATOR ACQUISITION',   mod:'Introducción',                           paired:2, text:0, extra:2},
+  {sec:'GUÍA 50K',              mod:'Empezá por acá',                         paired:3, text:0, extra:1},
+  {sec:'GUÍA 50K',              mod:'Evergreen',                              paired:1, text:0, extra:1},
+  {sec:'GUÍA 50K',              mod:'Funnels',                                paired:5, text:0, extra:1},
+  {sec:'GUÍA 50K',              mod:'Herramientas',                           paired:4, text:0, extra:2},
+  {sec:'GUÍA 50K',              mod:'Lanzamiento',                            paired:6, text:0, extra:1},
+  {sec:'GUÍA 50K',              mod:'Llamadas de venta',                      paired:8, text:0, extra:3},
+  {sec:'GUÍA 50K',              mod:'Oferta',                                 paired:9, text:0, extra:1},
+  {sec:'GUÍA 50K',              mod:'Proceso de venta',                       paired:8, text:0, extra:4},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Ale Ramírez - Prospección y Mentalidad',paired:32,text:0, extra:6},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Juan - Marketing, Visión, Mentalidad',  paired:3, text:9, extra:3},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Lucas y Fede - Ventas B2C',             paired:31,text:1, extra:7},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Maite - Psicología del contenido',      paired:9, text:0, extra:3},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Naza - Roadmap y Producto',             paired:68,text:0, extra:28},
+  {sec:'LIVE SESSIONS_ MENTORÍA',mod:'Thiago - Contenidos',                   paired:40,text:0, extra:12},
+  {sec:'Mapa $100.000',         mod:'Escalar',                                paired:4, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Funnels',                                paired:5, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'IMPORTANTE: Empezá por acá',             paired:5, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Marketing',                              paired:3, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Oferta',                                 paired:7, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Producto',                               paired:5, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Roadmap 100K',                           paired:3, text:0, extra:0},
+  {sec:'Mapa $100.000',         mod:'Sistemas y Operaciones',                 paired:10,text:1, extra:0},
+  {sec:'Mapa $100.000',         mod:'Ventas',                                 paired:5, text:0, extra:0},
+  {sec:'MARKETING',             mod:'Ads',                                    paired:0, text:4, extra:0},
+  {sec:'MARKETING',             mod:'Contenido',                              paired:3, text:0, extra:3},
+  {sec:'MARKETING',             mod:'Poppy IA',                               paired:4, text:0, extra:2},
+  {sec:'MARKETING',             mod:'Psicología del consumo',                 paired:0, text:4, extra:0},
+  {sec:'MARKETING 100K',        mod:'Diagnostico Marketing',                  paired:3, text:0, extra:2},
+  {sec:'MARKETING 100K',        mod:'Framework Marketing',                    paired:5, text:0, extra:2},
+  {sec:'MARKETING 100K',        mod:'Marketing Secrets',                      paired:4, text:0, extra:2},
+  {sec:'MARKETING 100K',        mod:'Mentalidad Marketing $100k',             paired:5, text:0, extra:5},
+  {sec:'MARKETING 100K',        mod:'Neuro Influence Sales',                  paired:5, text:0, extra:1},
+  {sec:'MARKETING 100K',        mod:'Sistemas en Marketing',                  paired:5, text:0, extra:5},
+  {sec:'MARKETING 100K',        mod:'YouTube',                                paired:2, text:0, extra:0},
+  {sec:'PRODUCT',               mod:'Product',                                paired:8, text:0, extra:7},
+  {sec:'Primero lo Primero',    mod:'Cambiando tu realidad',                  paired:2, text:5, extra:0},
+  {sec:'Primero lo Primero',    mod:'Onboarding',                             paired:3, text:0, extra:2},
+  {sec:'SALES',                 mod:'Closing',                                paired:12,text:0, extra:11},
+  {sec:'SALES',                 mod:'Director de ventas',                     paired:4, text:0, extra:3},
+  {sec:'SALES',                 mod:'Manychat',                               paired:3, text:0, extra:1},
+  {sec:'SALES',                 mod:'Setting',                                paired:7, text:0, extra:5},
+  {sec:'SISTEMAS 50K',          mod:'Fundamentos de los Sistemas',            paired:5, text:0, extra:0},
+  {sec:'SISTEMAS 50K',          mod:'Introducción al sistema',                paired:6, text:0, extra:3},
+  {sec:'SISTEMAS 50K',          mod:'Sistema de ventas',                      paired:5, text:0, extra:0},
+  {sec:'SISTEMAS 50K',          mod:'Sistemas de finanzas',                   paired:7, text:0, extra:2},
+  {sec:'SISTEMAS 50K',          mod:'📌 Proyecto Final',                      paired:0, text:1, extra:0},
+  {sec:'START HERE',            mod:'CAMBIANDO TU REALIDAD',                  paired:2, text:0, extra:0},
+  {sec:'START HERE',            mod:'Extra',                                  paired:1, text:0, extra:0},
+  {sec:'START HERE',            mod:'ONBOARDING',                             paired:1, text:0, extra:0},
+  {sec:'START HERE',            mod:'SOPs MENTALIDAD',                        paired:0, text:8, extra:0},
+  {sec:'SYSTEMS',               mod:'Backend Advantage',                      paired:7, text:0, extra:7},
+  {sec:'SYSTEMS',               mod:'Bienvenida al Sistema Advantage ATV',    paired:3, text:0, extra:3},
+  {sec:'SYSTEMS',               mod:'Interfaces Advantage',                   paired:7, text:0, extra:7},
+];
+
+// ── Build Módulos accordion ─────────────────────────────────────────────────
+function buildModules() {
+  const secs = [...new Set(MODULES.map(m => m.sec))];
+  const container = document.getElementById('acc-container');
+  secs.forEach(sec => {
+    const mods = MODULES.filter(m => m.sec === sec);
+    const totP = mods.reduce((s,m)=>s+m.paired,0);
+    const totT = mods.reduce((s,m)=>s+m.text,0);
+    const totX = mods.reduce((s,m)=>s+m.extra,0);
+
+    const div = document.createElement('div');
+    div.className = 'acc-sec';
+    div.innerHTML = `
+      <div class="acc-hd" onclick="accToggle(this)">
+        <span class="acc-arrow">▶</span>
+        <span class="acc-name">${sec}</span>
+        <div class="acc-badges">
+          ${totP ? `<span class="tag tg">${totP} ✓</span>` : ''}
+          ${totT ? `<span class="tag td">${totT} texto</span>` : ''}
+          ${totX ? `<span class="tag ty">${totX} extra</span>` : ''}
+        </div>
+      </div>
+      <div class="acc-body">
+        ${mods.map(m => `
+          <div class="mod-row">
+            <span class="mod-name">${m.mod}</span>
+            ${m.paired ? `<span class="mod-num c-g">${m.paired} ✓</span>` : '<span class="mod-num c-d">—</span>'}
+            ${m.text   ? `<span class="mod-num c-d">${m.text} txt</span>` : '<span class="mod-num c-d"></span>'}
+            ${m.extra  ? `<span class="mod-num c-y">${m.extra} +</span>` : '<span class="mod-num c-d"></span>'}
+          </div>`).join('')}
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function accToggle(hd) {
+  hd.classList.toggle('open');
+  hd.nextElementSibling.classList.toggle('open');
+}
+
+// ── Build Inventario ─────────────────────────────────────────────────────────
+let currentFilter = 'all';
+
+function buildInventario() {
+  const secs = [...new Set(MODULES.map(m => m.sec))];
+  const container = document.getElementById('inv-container');
+  secs.forEach(sec => {
+    const mods = MODULES.filter(m => m.sec === sec);
+    const div = document.createElement('div');
+    div.className = 'inv-sec';
+    div.dataset.sec = sec;
+
+    const rows = mods.map(m => {
+      let type = m.paired > 0 ? 'ok' : (m.text > 0 ? 'text' : 'extra');
+      let statHtml = '';
+      if (m.paired) statHtml += `<span class="c-g">${m.paired} pareados</span>`;
+      if (m.text)   statHtml += ` <span class="c-d">${m.text} texto</span>`;
+      if (m.extra)  statHtml += ` <span class="c-y">${m.extra} extra</span>`;
+      return `<div class="inv-row" data-type="${type}"><span class="inv-mod">${m.mod}</span><span class="inv-stat">${statHtml}</span></div>`;
+    }).join('');
+
+    div.innerHTML = `
+      <div class="inv-hd" onclick="invToggle(this)">
+        <span class="acc-arrow">▶</span>
+        <span class="inv-sec-name">${sec}</span>
+      </div>
+      <div class="inv-body">${rows}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function invToggle(hd) {
+  hd.classList.toggle('open');
+  hd.nextElementSibling.classList.toggle('open');
+}
+
+function invFilter(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.inv-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.inv-row').forEach(row => {
+    row.style.display = (type === 'all' || row.dataset.type === type) ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.inv-body').forEach(body => {
+    const visible = [...body.querySelectorAll('.inv-row')].some(r => r.style.display !== 'none');
+    body.closest('.inv-sec').style.display = visible ? '' : 'none';
+  });
+}
+
+buildModules();
+buildInventario();
+</script>
+</body>
+</html>
